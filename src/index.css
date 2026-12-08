@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+:root {
+  font-family: monospace;
+  color: #ffffff;
+  background-color: #0a0612;
+  font-synthesis: none;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+#root {
+  width: 100%;
+  min-height: 100vh;
+}
