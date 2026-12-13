@@ -1,5 +1,7 @@
 import Phaser from 'phaser'
 
+import { GAME_LAYERS } from '../config/gameLayers'
+import { DepthSystem } from '../systems/DepthSystem'
 import { SCENE_KEYS } from '../config/sceneKeys'
 import { GAME_CONSTANTS } from '../config/gameConstants'
 import { GAME_EVENTS } from '../config/gameEvents'
@@ -49,7 +51,7 @@ export class CityScene extends Phaser.Scene {
     )
 
     this.cityGraphics = this.add.graphics()
-    this.cityGraphics.setDepth(0)
+    this.cityGraphics.setDepth(GAME_LAYERS.GROUND)
 
     // Construir el escenario.
     this.createGround()
@@ -61,6 +63,23 @@ export class CityScene extends Phaser.Scene {
       this,
       GAME_CONSTANTS.PLAYER.SPAWN_X,
       GAME_CONSTANTS.PLAYER.SPAWN_Y
+    )
+
+    this.events.on(
+      Phaser.Scenes.Events.POST_UPDATE,
+      this.updatePlayerVisuals,
+      this
+    )
+
+    this.events.once(
+      Phaser.Scenes.Events.SHUTDOWN,
+      () => {
+        this.events.off(
+          Phaser.Scenes.Events.POST_UPDATE,
+          this.updatePlayerVisuals,
+          this
+        )
+      }
     )
 
     // Construir edificios.
@@ -192,6 +211,10 @@ export class CityScene extends Phaser.Scene {
 
     const graphics = this.add.graphics()
 
+    const buildingDepth = DepthSystem.getDepth(
+      y + height
+    )
+
     // Sombra del edificio.
     graphics.fillStyle(0x08060e, 0.7)
     graphics.fillRect(
@@ -300,9 +323,9 @@ export class CityScene extends Phaser.Scene {
           y: 6,
         },
       }
-    ).setOrigin(0.5).setDepth(2)
+    ).setOrigin(0.5).setDepth(buildingDepth + 0.01)
 
-    graphics.setDepth(1)
+    graphics.setDepth(buildingDepth)
 
     // Crear cuerpo estático para las colisiones.
     const collisionBody = this.add.rectangle(
@@ -326,42 +349,51 @@ export class CityScene extends Phaser.Scene {
   }
 
   private createStreetLights(): void {
-    const graphics = this.add.graphics()
-
     const positions = [
       { x: 528, y: 80 },
       { x: 752, y: 80 },
+
       { x: 528, y: 400 },
       { x: 752, y: 400 },
+
       { x: 528, y: 480 },
       { x: 752, y: 480 },
+
       { x: 528, y: 720 },
       { x: 752, y: 720 },
+
       { x: 528, y: 880 },
       { x: 752, y: 880 },
     ]
 
     positions.forEach(({ x, y }) => {
-      // Iluminación ambiental.
-      graphics.fillStyle(0x22d3ee, 0.04)
-      graphics.fillCircle(x, y, 26)
+      // Iluminación sobre el suelo.
+      const glow = this.add.graphics()
 
-      graphics.fillStyle(0x22d3ee, 0.08)
-      graphics.fillCircle(x, y, 18)
+      glow.fillStyle(0x22d3ee, 0.04)
+      glow.fillCircle(x, y, 26)
 
-      graphics.fillStyle(0x22d3ee, 0.15)
-      graphics.fillCircle(x, y, 10)
+      glow.fillStyle(0x22d3ee, 0.08)
+      glow.fillCircle(x, y, 18)
 
-      // Poste.
-      graphics.fillStyle(0x777789, 1)
-      graphics.fillRect(x - 2, y, 4, 16)
+      glow.fillStyle(0x22d3ee, 0.15)
+      glow.fillCircle(x, y, 10)
 
-      // Luz.
-      graphics.fillStyle(0x22d3ee, 1)
-      graphics.fillRect(x - 6, y - 3, 12, 6)
+      glow.setDepth(GAME_LAYERS.DECORATION)
+
+      // Estructura independiente.
+      const lamp = this.add.graphics()
+
+      lamp.fillStyle(0x777789, 1)
+      lamp.fillRect(x - 2, y, 4, 16)
+
+      lamp.fillStyle(0x22d3ee, 1)
+      lamp.fillRect(x - 6, y - 3, 12, 6)
+
+      lamp.setDepth(
+        DepthSystem.getDepth(y + 16)
+      )
     })
-
-    graphics.setDepth(3)
   }
 
   private createControls(): void {
@@ -409,7 +441,7 @@ export class CityScene extends Phaser.Scene {
     )
       .setOrigin(1, 0)
       .setScrollFactor(0)
-      .setDepth(100)
+      .setDepth(GAME_LAYERS.HUD)
 
     this.add.text(
       width / 2,
@@ -429,6 +461,12 @@ export class CityScene extends Phaser.Scene {
       .setOrigin(0.5, 1)
       .setScrollFactor(0)
       .setDepth(100)
+  }
+
+  private updatePlayerVisuals(): void {
+    if (this.player?.active) {
+      this.player.updateVisuals()
+    }
   }
 
   update(): void {
