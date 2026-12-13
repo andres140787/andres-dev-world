@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="32"
+     height="32"
+     viewBox="0 0 32 32"
+     shape-rendering="crispEdges">
+
+    <!-- Sombra -->
+    <rect x="6" y="28" width="20" height="3" fill="#171020"/>
+
+    <!-- Cabello -->
+    <rect x="10" y="2" width="12" height="4" fill="#24152f"/>
+    <rect x="8" y="4" width="16" height="6" fill="#24152f"/>
+
+    <!-- Rostro -->
+    <rect x="10" y="8" width="12" height="8" fill="#d6a17b"/>
+
+    <!-- Ojos -->
+    <rect x="12" y="10" width="2" height="2" fill="#22d3ee"/>
+    <rect x="18" y="10" width="2" height="2" fill="#22d3ee"/>
+
+    <!-- Chaqueta -->
+    <rect x="8" y="16" width="16" height="10" fill="#9333ea"/>
+    <rect x="5" y="17" width="3" height="9" fill="#6b21a8"/>
+    <rect x="24" y="17" width="3" height="9" fill="#6b21a8"/>
+
+    <!-- Detalles neon -->
+    <rect x="15" y="17" width="2" height="8" fill="#22d3ee"/>
+
+    <!-- Piernas -->
+    <rect x="9" y="26" width="6" height="4" fill="#312e45"/>
+    <rect x="17" y="26" width="6" height="4" fill="#312e45"/>
+
+    <!-- Botas -->
+    <rect x="8" y="30" width="7" height="2" fill="#0a0612"/>
+    <rect x="17" y="30" width="7" height="2" fill="#0a0612"/>
+</svg>
