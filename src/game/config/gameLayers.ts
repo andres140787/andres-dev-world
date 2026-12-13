@@ -1,0 +1,11 @@
+export const GAME_LAYERS = {
+  GROUND: 0,
+  ROADS: 1,
+  DECORATION: 2,
+
+  WORLD_OBJECTS: 100,
+
+  EFFECTS: 10000,
+  HUD: 20000,
+  DEBUG: 30000,
+} as const

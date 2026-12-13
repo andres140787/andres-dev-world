@@ -50,7 +50,28 @@ npm run build
 
 ## Estado
 
-En desarrollo - Fase 1
+En desarrollo — Fase 3 completada.
+
+### Funcionalidades implementadas
+
+- Integración de React con Phaser 3.
+- Lazy Loading del motor gráfico.
+- Menú principal Cyberpunk.
+- BootScene y PreloadScene.
+- Ciudad Cyberpunk explorable.
+- Movimiento mediante WASD y flechas.
+- Colisiones y seguimiento de cámara.
+- Modo pantalla completa.
+- Menú de pausa.
+- Avatar personalizado Cyberpunk Engineer.
+- Spritesheet de 40 fotogramas.
+- Ocho animaciones de personaje.
+- Sistema de sombras.
+- Sistema de profundidad basado en coordenadas Y.
+
+### Próxima fase
+
+Fase 4 — Sistema avanzado de movimiento e interacción.
 
 ## Autor
 

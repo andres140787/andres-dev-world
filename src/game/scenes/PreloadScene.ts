@@ -135,9 +135,18 @@ export class PreloadScene extends Phaser.Scene {
     )
 
     // Cargar recursos
-    this.load.svg(
+    /*this.load.svg(
       ASSET_KEYS.PLAYER,
       ASSET_PATHS.PLAYER
+    )*/
+
+    this.load.spritesheet(
+      ASSET_KEYS.PLAYER,
+      ASSET_PATHS.PLAYER,
+      {
+        frameWidth: 32,
+        frameHeight: 48,
+      }
     )
   }
 
