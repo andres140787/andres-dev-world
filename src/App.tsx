@@ -11,6 +11,8 @@ import PauseMenu from './components/menu/PauseMenu'
 import LoadingScreen from './components/layout/LoadingScreen'
 import RecruiterView from './components/recruiter/RecruiterView'
 import FullscreenButton from './components/controls/FullscreenButton'
+import MobileControls from './components/controls/MobileControls'
+import { useTouchDevice } from './hooks/useTouchDevice'
 
 import type { AppMode } from './types/app.types'
 
@@ -42,6 +44,14 @@ function App() {
       void document.exitFullscreen().catch(console.error)
     }
   }
+
+  const isTouchDevice = useTouchDevice()
+
+  const [forceTouchControls, setForceTouchControls] =
+    useState(false)
+
+  const showTouchControls =
+    isTouchDevice || forceTouchControls
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -99,7 +109,49 @@ function App() {
           </button>
         )}
 
-        {!paused && <FullscreenButton />}
+        {!paused && (
+          <FullscreenButton
+            touchMode={showTouchControls}
+          />
+        )}
+
+        {/* Controles táctiles */}
+        {gameReady && !paused && showTouchControls && (
+          <MobileControls />
+        )}
+
+        {/* Activar controles desde PC */}
+        {gameReady && !paused && !isTouchDevice && (
+          <button
+            type="button"
+            onClick={() =>
+              setForceTouchControls(
+                (previous) => !previous
+              )
+            }
+            className="
+              fixed
+              bottom-5
+              left-5
+              z-[9999]
+              border
+              border-purple-500
+              bg-[#0a0612]/90
+              px-4
+              py-3
+              text-xs
+              font-bold
+              text-purple-400
+              cursor-pointer
+            "
+          >
+            {
+              forceTouchControls
+                ? 'HIDE TOUCH'
+                : 'TOUCH MODE'
+            }
+          </button>
+        )}
 
         {paused && (
           <PauseMenu

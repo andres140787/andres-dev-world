@@ -8,11 +8,20 @@ import type { PlayerDirection } from '../managers/PlayerAnimationManager'
 
 import { DepthSystem } from '../systems/DepthSystem'
 import { ShadowSystem } from '../systems/ShadowSystem'
+import { PlayerStateMachine } from '../systems/PlayerStateMachine'
+
+import { PLAYER_STATES } from '../../types/player.types'
+import type { PlayerState } from '../../types/player.types'
 
 export class Player extends Phaser.Physics.Arcade.Sprite {
   private direction: PlayerDirection = 'down'
 
   private shadow!: Phaser.GameObjects.Ellipse
+
+  private readonly stateMachine =
+    new PlayerStateMachine()
+
+  private interactionRemaining = 0
 
   constructor(
     scene: Phaser.Scene,
@@ -27,7 +36,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.setScale(1.4)
     this.setCollideWorldBounds(true)
 
-    // Área de colisión.
+    // Mantener nuestra caja de colisión.
     this.setSize(14, 10)
     this.setOffset(9, 34)
 
@@ -38,32 +47,46 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       y
     )
 
-    // Inicializar animaciones.
+    // Registrar animaciones.
     PlayerAnimationManager.create(scene)
 
     this.play('player-idle-down')
 
-    // Inicializar profundidad.
     this.updateVisuals()
   }
 
   move(
     directionX: number,
-    directionY: number
+    directionY: number,
+    running = false
   ): void {
+    if (!this.canControl()) {
+      return
+    }
+
     if (directionX === 0 && directionY === 0) {
       this.stopMovement()
       return
     }
+
+    const nextState = running
+      ? PLAYER_STATES.RUN
+      : PLAYER_STATES.WALK
+
+    if (!this.stateMachine.transition(nextState)) {
+      return
+    }
+
+    const speed = running
+      ? GAME_CONSTANTS.PLAYER.RUN_SPEED
+      : GAME_CONSTANTS.PLAYER.SPEED
 
     const movement = new Phaser.Math.Vector2(
       directionX,
       directionY
     )
 
-    movement
-      .normalize()
-      .scale(GAME_CONSTANTS.PLAYER.SPEED)
+    movement.normalize().scale(speed)
 
     this.setVelocity(
       movement.x,
@@ -76,18 +99,129 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     )
 
     this.play(
-      `player-walk-${this.direction}`,
+      `player-${nextState}-${this.direction}`,
       true
     )
   }
 
   stopMovement(): void {
+    if (!this.canControl()) {
+      return
+    }
+
     this.setVelocity(0, 0)
+
+    this.stateMachine.transition(
+      PLAYER_STATES.IDLE
+    )
 
     this.play(
       `player-idle-${this.direction}`,
       true
     )
+  }
+
+  beginInteraction(): boolean {
+    if (!this.canControl()) {
+      return false
+    }
+
+    if (
+      !this.stateMachine.transition(
+        PLAYER_STATES.INTERACT
+      )
+    ) {
+      return false
+    }
+
+    this.setVelocity(0, 0)
+
+    this.interactionRemaining =
+      GAME_CONSTANTS.INTERACTION.LOCK_DURATION
+
+    this.play(
+      `player-idle-${this.direction}`,
+      true
+    )
+
+    return true
+  }
+
+  updateState(delta: number): void {
+    if (
+      !this.stateMachine.isState(
+        PLAYER_STATES.INTERACT
+      )
+    ) {
+      return
+    }
+
+    this.interactionRemaining -= delta
+
+    if (this.interactionRemaining <= 0) {
+      this.interactionRemaining = 0
+
+      this.stateMachine.transition(
+        PLAYER_STATES.IDLE
+      )
+
+      this.play(
+        `player-idle-${this.direction}`,
+        true
+      )
+    }
+  }
+
+  setControlsEnabled(enabled: boolean): void {
+    if (!enabled) {
+      this.interactionRemaining = 0
+
+      this.stateMachine.transition(
+        PLAYER_STATES.DISABLED
+      )
+
+      this.setVelocity(0, 0)
+
+      this.play(
+        `player-idle-${this.direction}`,
+        true
+      )
+
+      return
+    }
+
+    if (
+      this.stateMachine.isState(
+        PLAYER_STATES.DISABLED
+      )
+    ) {
+      this.stateMachine.transition(
+        PLAYER_STATES.IDLE
+      )
+
+      this.play(
+        `player-idle-${this.direction}`,
+        true
+      )
+    }
+  }
+
+  canControl(): boolean {
+    return this.stateMachine.canControl()
+  }
+
+  getState(): PlayerState {
+    return this.stateMachine.getState()
+  }
+
+  isRunning(): boolean {
+    return this.stateMachine.isState(
+      PLAYER_STATES.RUN
+    )
+  }
+
+  getDirection(): PlayerDirection {
+    return this.direction
   }
 
   private updateDirection(
@@ -120,10 +254,6 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       feetY,
       depth
     )
-  }
-
-  getDirection(): PlayerDirection {
-    return this.direction
   }
 
   destroy(fromScene?: boolean): void {

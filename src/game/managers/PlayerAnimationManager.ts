@@ -1,5 +1,7 @@
 import Phaser from 'phaser'
+
 import { ASSET_KEYS } from '../config/assetKeys'
+import { GAME_CONSTANTS } from '../config/gameConstants'
 
 export type PlayerDirection =
   | 'down'
@@ -21,7 +23,9 @@ export class PlayerAnimationManager {
 
       const idleKey = `player-idle-${direction}`
       const walkKey = `player-walk-${direction}`
+      const runKey = `player-run-${direction}`
 
+      // Animación de reposo.
       if (!scene.anims.exists(idleKey)) {
         scene.anims.create({
           key: idleKey,
@@ -37,6 +41,7 @@ export class PlayerAnimationManager {
         })
       }
 
+      // Animación de caminata.
       if (!scene.anims.exists(walkKey)) {
         scene.anims.create({
           key: walkKey,
@@ -47,12 +52,32 @@ export class PlayerAnimationManager {
               end: offset + 9,
             }
           ),
-          frameRate: 10,
+          frameRate:
+            GAME_CONSTANTS.PLAYER.WALK_ANIMATION_FPS,
+          repeat: -1,
+        })
+      }
+
+      // Animación de carrera.
+      if (!scene.anims.exists(runKey)) {
+        scene.anims.create({
+          key: runKey,
+          frames: scene.anims.generateFrameNumbers(
+            ASSET_KEYS.PLAYER,
+            {
+              start: offset + 4,
+              end: offset + 9,
+            }
+          ),
+          frameRate:
+            GAME_CONSTANTS.PLAYER.RUN_ANIMATION_FPS,
           repeat: -1,
         })
       }
     })
 
-    console.log('[ANIMATION] Player animations ready')
+    console.log(
+      '[ANIMATION] Idle, walk and run animations ready'
+    )
   }
 }

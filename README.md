@@ -69,9 +69,47 @@ En desarrollo — Fase 3 completada.
 - Sistema de sombras.
 - Sistema de profundidad basado en coordenadas Y.
 
+## Estado del proyecto
+
+En desarrollo — Fase 4 completada.
+
+### Funcionalidades implementadas
+
+#### Motor y arquitectura
+
+- React, TypeScript y Phaser 3.
+- Vite y Tailwind CSS 4.
+- Lazy Loading del motor gráfico.
+- Sistema de comunicación mediante EventBus.
+- BootScene y PreloadScene.
+- Menú principal y modo reclutador provisional.
+
+#### Personaje
+
+- Avatar personalizado Cyberpunk Engineer.
+- Spritesheet de 40 fotogramas.
+- Animaciones Idle, Walk y Run en cuatro direcciones.
+- Movimiento diagonal normalizado.
+- Sistema de sombras y profundidad.
+
+#### Movimiento e interacción
+
+- InputManager centralizado.
+- Movimiento mediante WASD y flechas.
+- Carrera mediante Shift.
+- Joystick virtual para dispositivos móviles.
+- Botones táctiles RUN y ACTION.
+- Sistema de interacción mediante tecla E.
+- Detección de objetos cercanos.
+- Indicadores visuales de interacción.
+- Registro de seis edificios interactivos.
+- Máquina de estados del personaje.
+- Menú de pausa y bloqueo de controles.
+- Fullscreen adaptativo.
+
 ### Próxima fase
 
-Fase 4 — Sistema avanzado de movimiento e interacción.
+Fase 5 — Construcción de la ciudad Pixel Art con Tiled.
 
 ## Autor
 

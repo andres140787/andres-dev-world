@@ -1,14 +1,31 @@
 import { useEffect, useState } from 'react'
 
-export default function FullscreenButton() {
-  const [isFullscreen, setIsFullscreen] = useState(false)
+interface FullscreenButtonProps {
+  touchMode?: boolean
+}
+
+export default function FullscreenButton({
+  touchMode = false,
+}: FullscreenButtonProps) {
+  const [isFullscreen, setIsFullscreen] = useState(
+    () => Boolean(document.fullscreenElement)
+  )
+
+  const [error, setError] = useState('')
+
+  // Detectar compatibilidad real del navegador.
+  const isSupported =
+    document.fullscreenEnabled === true &&
+    typeof document.documentElement.requestFullscreen
+      === 'function' &&
+    typeof document.exitFullscreen === 'function'
 
   useEffect(() => {
     const handleChange = () => {
-      setIsFullscreen(Boolean(document.fullscreenElement))
+      setIsFullscreen(
+        Boolean(document.fullscreenElement)
+      )
     }
-
-    handleChange()
 
     document.addEventListener(
       'fullscreenchange',
@@ -24,6 +41,12 @@ export default function FullscreenButton() {
   }, [])
 
   const toggleFullscreen = async () => {
+    if (!isSupported) {
+      return
+    }
+
+    setError('')
+
     try {
       if (!document.fullscreenElement) {
         await document.documentElement.requestFullscreen()
@@ -31,17 +54,70 @@ export default function FullscreenButton() {
         await document.exitFullscreen()
       }
     } catch (error) {
-      console.error('[FULLSCREEN]', error)
+      console.warn('[FULLSCREEN]', error)
+
+      setError('Fullscreen unavailable')
     }
   }
 
+  // Ocultar el botón si el navegador no es compatible.
+  if (!isSupported) {
+    return null
+  }
+
   return (
-    <button
-      type="button"
-      onClick={toggleFullscreen}
-      className="fixed bottom-5 right-5 z-[9999] border-2 border-cyan-500 bg-[#0a0612] px-5 py-3 text-cyan-400 text-sm font-bold cursor-pointer hover:bg-cyan-950 transition-all"
+    <div
+      className="
+        fixed
+        top-5
+        right-5
+        z-[9999]
+        flex
+        flex-col
+        items-end
+        gap-2
+      "
     >
-      {isFullscreen ? 'EXIT FULLSCREEN' : 'FULLSCREEN'}
-    </button>
+      <button
+        type="button"
+        onClick={toggleFullscreen}
+        aria-label={
+          isFullscreen
+            ? 'Salir de pantalla completa'
+            : 'Activar pantalla completa'
+        }
+        aria-pressed={isFullscreen}
+        className={`
+          border-2
+          border-cyan-500
+          bg-[#0a0612]/90
+          text-cyan-400
+          font-bold
+          cursor-pointer
+          hover:bg-cyan-950
+          transition-all
+          ${
+            touchMode
+              ? 'px-3 py-2 text-xs'
+              : 'px-5 py-3 text-sm'
+          }
+        `}
+      >
+        {
+          isFullscreen
+            ? 'EXIT FULLSCREEN'
+            : 'FULLSCREEN'
+        }
+      </button>
+
+      {error && (
+        <span
+          role="status"
+          className="bg-black/90 px-2 py-1 text-xs text-red-400"
+        >
+          {error}
+        </span>
+      )}
+    </div>
   )
 }

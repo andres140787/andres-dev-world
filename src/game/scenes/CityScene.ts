@@ -1,5 +1,7 @@
 import Phaser from 'phaser'
 
+import { InteractionSystem } from '../systems/InteractionSystem'
+import { InputManager } from '../managers/InputManager'
 import { GAME_LAYERS } from '../config/gameLayers'
 import { DepthSystem } from '../systems/DepthSystem'
 import { SCENE_KEYS } from '../config/sceneKeys'
@@ -11,20 +13,22 @@ import { Player } from '../entities/Player'
 
 import { CITY_BUILDINGS } from '../../data/cityBuildings'
 import type { CityBuilding } from '../../data/cityBuildings'
+import { interactionAvailabilityStore } from '../systems/InteractionAvailabilityStore'
 
 export class CityScene extends Phaser.Scene {
   private player!: Player
 
-  private cursors!: Phaser.Types.Input.Keyboard.CursorKeys
-
-  private wasd!: {
-    W: Phaser.Input.Keyboard.Key
-    A: Phaser.Input.Keyboard.Key
-    S: Phaser.Input.Keyboard.Key
-    D: Phaser.Input.Keyboard.Key
-  }
+  private inputManager!: InputManager
 
   private cityGraphics!: Phaser.GameObjects.Graphics
+
+  private interactionSystem!: InteractionSystem
+
+  private interactionFeedback!: Phaser.GameObjects.Text
+
+  private interactionTimer?: Phaser.Time.TimerEvent
+
+  private interactionIndicator!: Phaser.GameObjects.Text
 
   constructor() {
     super(SCENE_KEYS.CITY)
@@ -92,6 +96,23 @@ export class CityScene extends Phaser.Scene {
     // Configurar controles.
     this.createControls()
 
+    this.registerPlayerStateEvents()
+    
+    this.interactionSystem = new InteractionSystem()
+
+    this.registerBuildingInteractions()
+
+    this.events.once(
+      Phaser.Scenes.Events.SHUTDOWN,
+      () => {
+        this.interactionSystem.clear()
+
+        interactionAvailabilityStore.reset()
+      }
+    )
+
+    console.log('[INTERACTION] InteractionSystem ready')
+
     // Configurar cámara.
     this.cameras.main.startFollow(
       this.player,
@@ -104,6 +125,9 @@ export class CityScene extends Phaser.Scene {
 
     // Interfaz provisional.
     this.createHUD()
+
+    this.createInteractionIndicator()
+    this.updateInteractionIndicator()
 
     console.log('[CITY] Cyber City ready')
 
@@ -397,56 +421,45 @@ export class CityScene extends Phaser.Scene {
   }
 
   private createControls(): void {
-    const keyboard = this.input.keyboard
+    this.inputManager = new InputManager(this)
 
-    if (!keyboard) {
-      return
-    }
-
-    this.cursors = keyboard.createCursorKeys()
-
-    this.wasd = {
-      W: keyboard.addKey(
-        Phaser.Input.Keyboard.KeyCodes.W
-      ),
-      A: keyboard.addKey(
-        Phaser.Input.Keyboard.KeyCodes.A
-      ),
-      S: keyboard.addKey(
-        Phaser.Input.Keyboard.KeyCodes.S
-      ),
-      D: keyboard.addKey(
-        Phaser.Input.Keyboard.KeyCodes.D
-      ),
-    }
+    this.events.once(
+      Phaser.Scenes.Events.SHUTDOWN,
+      () => {
+        this.inputManager.destroy()
+      }
+    )
   }
 
   private createHUD(): void {
     const { width, height } = this.scale
 
+    // Nombre del distrito.
     this.add.text(
-      width - 12,
-      12,
+      width / 2,
+      height - 42,
       'CYBER CITY // DISTRICT 01',
       {
         fontFamily: 'monospace',
-        fontSize: '10px',
+        fontSize: '11px',
+        fontStyle: 'bold',
         color: '#22d3ee',
         backgroundColor: '#0a0612',
         padding: {
-          x: 8,
-          y: 5,
+          x: 12,
+          y: 6,
         },
       }
     )
-      .setOrigin(1, 0)
+      .setOrigin(0.5, 1)
       .setScrollFactor(0)
       .setDepth(GAME_LAYERS.HUD)
 
+    // Leyenda de movimiento.
     this.add.text(
       width / 2,
       height - 12,
-      'WASD / ARROWS - MOVE',
+      'WASD - MOVE | SHIFT - RUN | E - INTERACT',
       {
         fontFamily: 'monospace',
         fontSize: '10px',
@@ -460,63 +473,234 @@ export class CityScene extends Phaser.Scene {
     )
       .setOrigin(0.5, 1)
       .setScrollFactor(0)
-      .setDepth(100)
+      .setDepth(GAME_LAYERS.HUD)
+
+    // Mensaje temporal de interacción.
+    this.interactionFeedback = this.add.text(
+      width / 2,
+      height - 72,
+      '',
+      {
+        fontFamily: 'monospace',
+        fontSize: '11px',
+        color: '#22d3ee',
+        backgroundColor: '#0a0612',
+        padding: {
+          x: 12,
+          y: 6,
+        },
+      }
+    )
+      .setOrigin(0.5, 1)
+      .setScrollFactor(0)
+      .setDepth(GAME_LAYERS.HUD)
+      .setVisible(false)
   }
 
   private updatePlayerVisuals(): void {
     if (this.player?.active) {
       this.player.updateVisuals()
+
+      this.updateInteractionIndicator()
     }
   }
 
-  update(): void {
-    if (
-      !this.player ||
-      !this.cursors ||
-      !this.wasd
-    ) {
-      return
+  private handleInteraction(): void {
+    const target =
+      this.interactionSystem.requestInteraction(
+        this.player,
+        this.scene.key
+      )
+
+    this.interactionTimer?.remove(false)
+
+    if (target) {
+      this.player.beginInteraction()
+
+      this.interactionFeedback
+        .setText(`ACCESS REQUESTED: ${target.name}`)
+        .setColor('#22d3ee')
+        .setVisible(true)
+    } else {
+      this.interactionFeedback
+        .setText('NO INTERACTIVE OBJECT NEARBY')
+        .setColor('#f87171')
+        .setVisible(true)
     }
 
-    let directionX = 0
-    let directionY = 0
-
-    if (
-      this.cursors.left.isDown ||
-      this.wasd.A.isDown
-    ) {
-      directionX -= 1
-    }
-
-    if (
-      this.cursors.right.isDown ||
-      this.wasd.D.isDown
-    ) {
-      directionX += 1
-    }
-
-    if (
-      this.cursors.up.isDown ||
-      this.wasd.W.isDown
-    ) {
-      directionY -= 1
-    }
-
-    if (
-      this.cursors.down.isDown ||
-      this.wasd.S.isDown
-    ) {
-      directionY += 1
-    }
-
-    if (directionX === 0 && directionY === 0) {
-      this.player.stopMovement()
-      return
-    }
-
-    this.player.move(
-      directionX,
-      directionY
+    this.interactionTimer = this.time.delayedCall(
+      1200,
+      () => {
+        this.interactionFeedback.setVisible(false)
+      }
     )
   }
+
+  private registerBuildingInteractions(): void {
+    CITY_BUILDINGS.forEach((building) => {
+      this.interactionSystem.register({
+        id: building.id,
+        name: building.name,
+        type: 'building',
+
+        x: building.x + building.width / 2,
+
+        y:
+          building.y +
+          building.height +
+          GAME_CONSTANTS.INTERACTION.ENTRANCE_OFFSET,
+
+        radius:
+          GAME_CONSTANTS.INTERACTION.DEFAULT_RADIUS,
+      })
+    })
+
+    console.log(
+      '[INTERACTION] Registered targets:',
+      this.interactionSystem.getTargets().length
+    )
+  }
+
+  private createInteractionIndicator(): void {
+    this.interactionIndicator = this.add.text(
+      0,
+      0,
+      '',
+      {
+        fontFamily: 'monospace',
+        fontSize: '11px',
+        fontStyle: 'bold',
+        color: '#22d3ee',
+        backgroundColor: '#0a0612',
+        stroke: '#0a0612',
+        strokeThickness: 1,
+
+        padding: {
+          x: 10,
+          y: 6,
+        },
+      }
+    )
+      .setOrigin(0.5, 1)
+      .setDepth(GAME_LAYERS.EFFECTS)
+      .setVisible(false)
+  }
+
+  private updateInteractionIndicator(): void {
+    if (
+      !this.player?.active ||
+      !this.interactionIndicator ||
+      !this.interactionSystem
+    ) {
+      return
+    }
+
+    const target =
+      this.interactionSystem.getNearestTarget(
+        this.player
+      )
+
+    // Comunicar disponibilidad a React.
+    interactionAvailabilityStore.setTarget(target)
+
+    if (!target) {
+      this.interactionIndicator.setVisible(false)
+
+      return
+    }
+
+    const indicatorY =
+      this.player.y -
+      this.player.displayHeight / 2 -
+      8
+
+    const message = `[E] INTERACT: ${target.name}`
+
+    if (this.interactionIndicator.text !== message) {
+      this.interactionIndicator.setText(message)
+    }
+
+    this.interactionIndicator
+      .setPosition(
+        this.player.x,
+        indicatorY
+      )
+      .setVisible(true)
+  }
+
+  private registerPlayerStateEvents(): void {
+    const handlePause = () => {
+      this.inputManager.setEnabled(false)
+
+      this.player.setControlsEnabled(false)
+    }
+
+    const handleResume = () => {
+      this.inputManager.setEnabled(true)
+
+      this.player.setControlsEnabled(true)
+    }
+
+    this.events.on(
+      Phaser.Scenes.Events.PAUSE,
+      handlePause
+    )
+
+    this.events.on(
+      Phaser.Scenes.Events.RESUME,
+      handleResume
+    )
+
+    this.events.once(
+      Phaser.Scenes.Events.SHUTDOWN,
+      () => {
+        this.events.off(
+          Phaser.Scenes.Events.PAUSE,
+          handlePause
+        )
+
+        this.events.off(
+          Phaser.Scenes.Events.RESUME,
+          handleResume
+        )
+      }
+    )
+  }
+
+  update(_time: number, delta: number): void {
+    if (
+      !this.player ||
+      !this.inputManager ||
+      !this.interactionSystem
+    ) {
+      return
+    }
+
+    // Actualizar estados temporales.
+    this.player.updateState(delta)
+
+    const {
+      movement,
+      running,
+      interacting,
+    } = this.inputManager.getInput()
+
+    // Impedir acciones mientras está bloqueado.
+    if (!this.player.canControl()) {
+      return
+    }
+
+    const { x, y } = movement
+
+    if (x === 0 && y === 0) {
+      this.player.stopMovement()
+    } else {
+      this.player.move(x, y, running)
+    }
+
+    if (interacting) {
+      this.handleInteraction()
+    }
+  }
+  
 }
